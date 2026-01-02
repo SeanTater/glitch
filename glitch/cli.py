@@ -61,11 +61,15 @@ def add(
 
 
 @app.command()
-def search(query: str = typer.Argument(..., help="Search query")):
+def search(
+    query: str | None = typer.Argument(None, help="Search query (FTS)"),
+    person: str | None = typer.Option(None, "--person", "-p", help="Search by person name"),
+    limit: int = typer.Option(50, "--limit", "-l", help="Max results to return"),
+):
     """Search photos by caption, objects, people, etc."""
     from .commands.search import run
 
-    run(query)
+    run(query, person, limit)
 
 
 @app.command()
@@ -84,6 +88,34 @@ def status():
     from .commands.status import run
 
     run()
+
+
+@app.command()
+def people(
+    limit: int | None = typer.Option(None, "--limit", "-l", help="Limit number of people shown"),
+):
+    """List known people and face counts."""
+    from .commands.people import run
+
+    run(limit)
+
+
+@app.command()
+def faces(
+    path: str = typer.Argument(..., help="Path to a photo"),
+    photo_id: int | None = typer.Option(None, "--photo-id", help="Photo ID to disambiguate"),
+    debug: bool = typer.Option(False, "--debug", help="Show best-match details for each face"),
+    explain: bool = typer.Option(
+        False, "--explain", help="Show top candidate and score for each face"
+    ),
+    recheck: bool = typer.Option(
+        False, "--recheck", help="Re-match faces using current known embeddings"
+    ),
+):
+    """Show detected faces for a photo."""
+    from .commands.faces import run
+
+    run(path, photo_id, debug, recheck, explain)
 
 
 @app.command()

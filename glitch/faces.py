@@ -27,6 +27,7 @@ class FaceRecognizer:
 
         # Load known people embeddings from database (name -> list of embeddings)
         self.known_people: dict[str, list[np.ndarray]] = {}
+        self.person_names: dict[str, str] = {}
 
     def generate_embedding_from_crop(
         self, image_path: Path, bbox: tuple[int, int, int, int]
@@ -126,24 +127,30 @@ class FaceRecognizer:
             threshold: Minimum similarity score to consider a match (uses config default)
 
         Returns:
-            Tuple of (person_id, confidence_score). Returns (None, 0.0) if no match.
+            Tuple of (person_id, confidence_score). Returns (None, best_score) if no match.
         """
         threshold = threshold if threshold is not None else self.match_threshold
-        best_match = None
-        best_score = threshold
+        best_match, best_score = self.best_match(embedding)
 
-        for person_name, known_embeddings in self.known_people.items():
+        if best_match is None or best_score < threshold:
+            return (None, best_score)
+
+        # Return person_id (stored in known_people keys as string)
+        # Note: Caller should convert person_name to person_id via database lookup
+        return (best_match, best_score)
+
+    def best_match(self, embedding: np.ndarray) -> tuple[int | None, float]:
+        """Find best matching person for an embedding without applying a threshold."""
+        best_match = None
+        best_score = 0.0
+
+        for person_id, known_embeddings in self.known_people.items():
             for known_emb in known_embeddings:
                 similarity = cosine_similarity([embedding], [known_emb])[0][0]
                 if similarity > best_score:
                     best_score = similarity
-                    best_match = person_name
+                    best_match = person_id
 
-        if best_match is None:
-            return (None, 0.0)
-
-        # Return person_id (stored in known_people keys as string)
-        # Note: Caller should convert person_name to person_id via database lookup
         return (best_match, best_score)
 
     def load_known_embeddings_from_db(self, db) -> None:
@@ -161,6 +168,7 @@ class FaceRecognizer:
         """)
 
         self.known_people.clear()
+        self.person_names.clear()
         for row in cursor.fetchall():
             person_id = row["id"]
             embedding = np.frombuffer(row["embedding"], dtype=np.float32)
@@ -169,6 +177,7 @@ class FaceRecognizer:
             if str(person_id) not in self.known_people:
                 self.known_people[str(person_id)] = []
             self.known_people[str(person_id)].append(embedding)
+            self.person_names[str(person_id)] = row["name"]
 
     def cluster_unknown_faces(
         self, face_embeddings: list[tuple[int, np.ndarray]]

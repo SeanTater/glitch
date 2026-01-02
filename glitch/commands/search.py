@@ -8,15 +8,25 @@ from ..db import Database
 console = Console()
 
 
-def run(query: str):
-    """Search photos using FTS5."""
-    console.print(f"\n[bold cyan]Searching for: {query}[/bold cyan]\n")
+def run(query: str | None, person: str | None, limit: int) -> None:
+    """Search photos using FTS5 or by person name."""
+    if person:
+        console.print(f"\n[bold cyan]Searching for person: {person}[/bold cyan]\n")
+    elif query:
+        console.print(f"\n[bold cyan]Searching for: {query}[/bold cyan]\n")
+    else:
+        console.print("[red]Provide a query or --person name to search.[/red]\n")
+        return
 
     # Initialize database
     db = Database()
+    db.initialize()
 
     # Search
-    results = db.search_captions(query, limit=50)
+    if person:
+        results = db.search_by_person(person, limit=limit)
+    else:
+        results = db.search_captions(query or "", limit=limit)
 
     if len(results) == 0:
         console.print("[yellow]No photos found matching your query.[/yellow]\n")
@@ -34,7 +44,7 @@ def run(query: str):
     for result in results:
         path = result["file_path"]
         date = result["date_taken"] or "Unknown"
-        caption = result["caption"]
+        caption = result["caption"] or ""
         people = result["people"] or ""
 
         # Truncate long captions

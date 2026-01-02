@@ -14,6 +14,7 @@ def run():
 
     # Initialize database
     db = Database()
+    db.initialize()
 
     # Get stats
     stats = db.get_stats()
