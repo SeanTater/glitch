@@ -9,6 +9,9 @@ The core package lives in `glitch/`, with the CLI entrypoint in `glitch/cli.py` 
 - `uv run glitch --help` runs the CLI without activating a venv.
 - `glitch add /path/to/photos --context "Trip"` ingests and captions photos.
 - `glitch search "sunset mountain"` queries the FTS database.
+- `glitch search --person "Sean"` searches by matched person name.
+- `glitch people` lists known people and face counts.
+- `glitch faces /path/to/photo.jpg` inspects face matches for a photo.
 
 ## Coding Style & Naming Conventions
 Python 3.10+ code, 4-space indentation, and PEP 8 conventions. Linting is configured via Ruff (`tool.ruff`) with a 100-character line length. Type checking is configured with mypy strict mode (`tool.mypy`). Keep module names short and descriptive; CLI command modules are named after their verb (e.g., `glitch/commands/search.py`).

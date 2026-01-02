@@ -40,6 +40,9 @@ CUDA libraries are preloaded in `cli.py` via ctypes before InsightFace loads. Th
 uv run glitch status                    # Check DB stats
 uv run glitch add /path/to/photo.jpg    # Test full pipeline
 uv run glitch search "query"            # Test FTS
+uv run glitch search --person "Sean"    # Test person search
+uv run glitch people                    # List known people
+uv run glitch faces /path/to/photo.jpg  # Inspect face matches
 ```
 
 ## Common Issues
